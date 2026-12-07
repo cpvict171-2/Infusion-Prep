@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infusion-Prep | Zometa demo</title>
+<style>
+  :root{color-scheme:light;--ink:#152b36;--muted:#46606a;--line:#d8e3e4;--teal:#125b52;--soft:#e8f3f0;--amber:#744309;--amber-bg:#fff0d6}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f1f6f6;color:var(--ink);font:1rem/1.5 system-ui,-apple-system,sans-serif}
+  main{max-width:740px;margin:auto;padding:clamp(20px,5vw,48px)}
+  h1,h2,p{margin:0} h1{font-size:clamp(2.3rem,7vw,3.35rem);letter-spacing:-.055em;line-height:1.1}
+  h2{font-size:1.22rem;letter-spacing:-.02em}
+  .brand{display:flex;align-items:center;gap:.65rem;color:var(--teal);font-size:.8rem;font-weight:800;letter-spacing:.11em;text-transform:uppercase;margin-bottom:16px}
+  .mark{display:grid;place-items:center;background:var(--teal);color:white;border-radius:9px;width:31px;height:31px}
+  .lead{margin-top:9px;color:var(--muted)}
+  .card{margin-top:20px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(15px,4vw,24px)}
+  .patient{display:grid;gap:15px;grid-template-columns:1fr 1fr}
+  .label{display:block;font-size:.8rem;color:var(--muted);font-weight:650}
+  .sub{font-size:.88rem;color:var(--muted)}
+  fieldset{padding:0;border:0;margin:20px 0 0;min-width:0}
+  legend{font-weight:700;margin-bottom:7px}
+  .choices{display:flex;gap:8px;flex-wrap:wrap}
+  .choices label{display:flex;align-items:center;gap:.4rem;border:1px solid #becfd2;border-radius:8px;padding:6px 10px;background:white;font-size:.85rem;cursor:pointer}
+  .choices label:has(input:checked){border-color:var(--teal);background:var(--soft);color:var(--teal);font-weight:650}
+  input{margin:0;accent-color:var(--teal)}
+  .results-heading{display:flex;justify-content:space-between;align-items:start;gap:10px;flex-wrap:wrap}
+  .window{margin-top:5px}
+  .badge{display:inline-block;border-radius:7px;padding:3px 8px;background:var(--soft);color:var(--teal);font-size:.78rem;font-weight:750}
+  .badge.warn{background:var(--amber-bg);color:var(--amber)}
+  table{width:100%;border-collapse:collapse;margin-top:14px;table-layout:fixed}
+  th,td{text-align:left;vertical-align:top;padding:10px 7px 10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+  thead th{font-size:.79rem;font-weight:650;color:var(--muted);background:#f6f9f9}
+  th:first-child{padding-left:8px;width:36%}
+  td{font-variant-numeric:tabular-nums}
+  .detail{display:block;margin-top:2px;font-size:.78rem;font-weight:400;color:var(--muted)}
+  footer{margin-top:14px;color:var(--muted);font-size:.8rem}
+  @media(max-width:380px){main{padding:14px}.card{padding:12px}.patient{gap:10px}th,td{font-size:.86rem}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand"><span class="mark" aria-hidden="true">+</span> Infusion-Prep</p>
+    <h1>Zometa lab review</h1>
+    <p class="lead">Portfolio demo · Fictional patient and lab results</p>
+  </header>
+  <section class="card patient" aria-label="Appointment details">
+    <div><span class="label">Demo patient</span><strong>Jordan Lee</strong></div>
+    <div><span class="label">Demo appointment</span><strong>Dec 6, 2026 · 9:00 AM</strong><span class="sub"> CT</span></div>
+  </section>
+  <fieldset>
+    <legend>Try a sample record</legend>
+    <div class="choices">
+      <label><input type="radio" name="scenario" value="missing" checked> Missing result</label>
+      <label><input type="radio" name="scenario" value="complete"> Both results found</label>
+      <label><input type="radio" name="scenario" value="older"> Older result only</label>
+    </div>
+  </fieldset>
+  <section class="card" aria-labelledby="labs">
+    <div class="results-heading">
+      <div><h2 id="labs">Latest lab results</h2><p class="sub window">Demo window: Jun 6–Dec 6, 2026, ending at the appointment</p></div>
+      <p id="summary" class="badge" role="status"></p>
+    </div>
+    <table aria-labelledby="labs">
+      <thead><tr><th scope="col">Lab test</th><th scope="col">Result</th><th scope="col">Collected</th></tr></thead>
+      <tbody id="lab-rows"></tbody>
+    </table>
+    <noscript><p>Enable JavaScript to view the fictional lab results.</p></noscript>
+  </section>
+  <footer>The date range is a prototype display filter, not a treatment rule. This demo does not determine whether an infusion should proceed.</footer>
+</main>
+<script>
+  // Offline sample FHIR Observation records. No connection to a FHIR server.
+  const labTests = [
+    { name: 'Calcium', code: '17861-6' },
+    { name: 'Serum creatinine', code: '2160-0' }
+  ];
+  const loinc = 'http://loinc.org';
+  const windowStart = Date.parse('2026-06-06T00:00:00-05:00');
+  const appointment = Date.parse('2026-12-06T09:00:00-06:00');
+  const dateLabel = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Chicago', month: 'short', day: 'numeric', year: 'numeric'
+  });
+
+  function observation(code, collected, value) {
+    return {
+      resourceType: 'Observation',
+      status: 'final',
+      code: { coding: [{ system: loinc, code }] },
+      effectiveDateTime: collected,
+      valueQuantity: { value, unit: 'mg/dL' }
+    };
+  }
+
+  const calcium = [
+    observation('17861-6', '2026-08-14T09:00:00-05:00', 9.1),
+    observation('17861-6', '2026-11-20T09:00:00-06:00', 9.4),
+    // This sample came in after the appointment, so it should never be selected.
+    observation('17861-6', '2026-12-06T11:00:00-06:00', 9.7)
+  ];
+  const scenarios = {
+    missing: calcium,
+    complete: [...calcium, observation('2160-0', '2026-11-20T09:00:00-06:00', 0.89)],
+    older: [...calcium, observation('2160-0', '2026-05-21T09:00:00-05:00', 0.93)]
+  };
+
+  function latestByWindow(observations, test) {
+    let recent = null;
+    let older = null;
+    for (const obs of observations) {
+      if (obs.resourceType !== 'Observation' ||
+          !obs.code?.coding?.some(c => c.system === loinc && c.code === test.code) ||
+          !Number.isFinite(obs.valueQuantity?.value)) continue;
+      const time = Date.parse(obs.effectiveDateTime);
+      if (!Number.isFinite(time) || time > appointment) continue;
+      if (time >= windowStart) {
+        if (!recent || time > recent.time) recent = { obs, time };
+      } else if (!older || time > older.time) {
+        older = { obs, time };
+      }
+    }
+    return { recent, older };
+  }
+
+  function cell(row, tag, label) {
+    const result = document.createElement(tag);
+    result.textContent = label;
+    row.append(result);
+    return result;
+  }
+  function render(scenario) {
+    const rows = document.getElementById('lab-rows');
+    const summary = document.getElementById('summary');
+    rows.replaceChildren();
+    let found = 0;
+    for (const test of labTests) {
+      const { recent, older } = latestByWindow(scenarios[scenario], test);
+      const row = document.createElement('tr');
+      cell(row, 'th', test.name).scope = 'row';
+      if (recent) {
+        found++;
+        const { value, unit } = recent.obs.valueQuantity;
+        cell(row, 'td', [value, unit].filter(Boolean).join(' '));
+        cell(row, 'td', dateLabel.format(recent.time));
+      } else {
+        const td = cell(row, 'td', '');
+        const notice = document.createElement('span');
+        notice.className = 'badge warn';
+        notice.textContent = older ? 'Outside demo window' : 'No result found';
+        td.append(notice);
+        const date = cell(row, 'td', older ? dateLabel.format(older.time) : '—');
+        if (older) {
+          const detail = document.createElement('span');
+          detail.className = 'detail';
+          detail.textContent = 'Older result';
+          date.append(detail);
+        }
+      }
+      rows.append(row);
+    }
+    summary.textContent = found + ' of ' + labTests.length + ' in window';
+    summary.classList.toggle('warn', found < labTests.length);
+  }
+
+  const options = document.querySelectorAll('input[name="scenario"]');
+  options.forEach(input => input.addEventListener('change', () => render(input.value)));
+  render(document.querySelector('input[name="scenario"]:checked').value);
+</script>
+</body>
+</html>
