@@ -1,31 +1,37 @@
-# SMART Patient App
+# Infusion-Prep
 
-A patient-facing SMART on FHIR app for GitHub Pages. The patient opens the app, signs in against the SMART Health IT R4 sandbox, and the app reads their Patient resource.
+Infusion-Prep is a SMART on FHIR sandbox app for infusion nurses. Its Zometa lab review groups the latest matching serum or plasma calcium and creatinine results from the past six months. The starter app showed patient demographics and general observations. This version adds a treatment-specific lab view.
 
-## Files
+## Launch the app
 
-| File | Purpose |
-| --- | --- |
-| `index.html` | App home and OAuth redirect target. Calls `FHIR.oauth2.ready()` and shows name, gender, birth date, and age. |
-| `launch.html` | Patient standalone launch. Calls `FHIR.oauth2.authorize()`. |
-| `health.html` | Static hosting smoke check. |
-| `.nojekyll` | Serves the files as-is on GitHub Pages. |
-| `README.md` | Publishing instructions and how to sign in. |
+1. Open [Infusion-Prep on GitHub Pages](https://cpvict171-2.github.io/Infusion-Prep/launch.html).
+2. In the SMART Health IT R4 sandbox, select a synthetic patient and approve the requested access if prompted. This is a standalone launch. The launch page supplies the settings, so no values need to be entered into a launcher.
+3. After sign-in, GitHub Pages opens Infusion-Prep and displays the selected patient and the Zometa lab review. If that patient has no matching recent results, the lab rows display a missing-result message.
 
-## Publish and verify
+The Pages deployment must serve the same revision shown in the recording. Test the steps above in a fresh browser session before recording.
 
-1. Put these files, including `.nojekyll`, at the root of a GitHub project repository and push them to `main`.
-2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**. Save.
-3. After deployment, open `launch.html`. The SMART sandbox asks you to sign in as a patient. After you approve access, the app opens `index.html` and shows that patient's name, gender, birth date, and age.
+## FHIR data
 
-| Page | Default GitHub Pages URL |
-| --- | --- |
-| App, after sign-in | `https://<owner>.github.io/<repo>/` |
-| Health check | `https://<owner>.github.io/<repo>/health.html` |
-| Patient sign-in | `https://<owner>.github.io/<repo>/launch.html` |
+In `index.html`, `client.patient.read()` retrieves the current Patient resource. `readObservations()` searches Observation using the authorized patient ID and the configured LOINC codes. The patient search parameter ties the results to that patient's record.
 
-These URLs assume a project site with the default domain. A repository named `<owner>.github.io` publishes at `https://<owner>.github.io/`, with the file paths directly under that root. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+The Zometa section looks for serum or plasma calcium (17861-6) and creatinine (2160-0). `showZometaLabs()` applies the six-month window and displays each latest matching Observation's value, units when supplied, and recorded date. [Calcium code](https://loinc.org/17861-6/) · [Creatinine code](https://loinc.org/2160-0/)
 
-## Patient sign-in
+## SMART authorization
 
-`launch.html` starts a standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope is `launch/patient openid fhirUser patient/Patient.read`, so the sandbox asks which patient is signing in and the app can read that Patient resource. The sandbox sends the browser back to `index.html`, and `FHIR.oauth2.ready()` exchanges the authorization code for an access token. [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
+- **Launch type and issuer.** The standalone launch starts in `launch.html`. For a direct launch, the app constructs the issuer URL for the SMART Health IT R4 patient simulator. The SMART JavaScript client uses the issuer to discover the sandbox's authorization and token endpoints.
+- **Client ID.** `my_web_app` is the sandbox's public app identifier. The app does not embed a client secret.
+- **Scopes.** `launch/patient` requests patient context. `openid` and `fhirUser` request sign-in identity. `patient/Patient.read` and `patient/Observation.read` request read access for that patient. The authorization server determines which requested scopes it grants.
+- **Redirect URI.** `index.html` resolves to the deployed app's callback URL. It must match the redirect configuration accepted by the authorization server.
+- **Authorize and retrieve.** `FHIR.oauth2.authorize()` sends the browser to the sandbox. The sandbox selects a patient and redirects back with an authorization code. `FHIR.oauth2.ready()` handles the callback and exchanges the code for an access token. The resulting client has patient context and uses the token to retrieve FHIR data. [SMART JavaScript client](https://docs.smarthealthit.org/client-js/api.html)
+
+## Missing data and limitations
+
+A lab row reports when there is no matching result in the six-month window. An unavailable numeric value is shown as “Not recorded.” A request failure displays a separate error. The Zometa view uses the two specified LOINC codes and dated final, amended, or corrected results. It does not cover every possible lab code or result format. The window is a demo display setting. Clinical decisions require review of the source record and local protocol.
+
+## Responsible development
+
+The app is for synthetic sandbox data. The SMART client manages transient authorization state in the browser session and sign-out clears session storage for this origin. Keep access tokens, authorization codes, credentials, and secrets out of the repository, README, and recording.
+
+## Requirement 6
+
+Requirement 6: Not applicable
