@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My record | SMART Patient App</title>
+  <title>Infusion-Prep | Lab review</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
     :root { color-scheme: light; font-family: system-ui, sans-serif; }
@@ -36,12 +36,12 @@
 </head>
 <body>
   <main>
-    <h1>My record</h1>
-    <p id="record-status" role="status">Loading your record…</p>
+    <h1>Infusion-Prep</h1>
+    <p id="record-status" role="status">Loading the sandbox patient record…</p>
     <p id="record-error" class="error" role="alert"></p>
 
     <div id="signed-out" class="panel" hidden>
-      <p>Sign in as the patient to see your record from the SMART sandbox.</p>
+      <p>Select a synthetic patient in the SMART sandbox to review pre-infusion labs.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
@@ -57,6 +57,16 @@
           <div><dt>Birth date</dt><dd id="birth-date"></dd></div>
           <div><dt>Age</dt><dd id="age"></dd></div>
         </dl>
+      </section>
+
+      <section id="zometa" class="panel" aria-labelledby="zometa-heading" hidden>
+        <h2 id="zometa-heading">Zometa lab review</h2>
+        <p>Latest matching results dated within the past six months.</p>
+        <dl class="results">
+          <div><dt>Serum or plasma calcium</dt><dd id="calcium"></dd></div>
+          <div><dt>Serum or plasma creatinine</dt><dd id="creatinine"></dd></div>
+        </dl>
+        <p>Sandbox demo. Review values in the source record and follow your local protocol.</p>
       </section>
 
       <section class="panel" aria-labelledby="results-heading">
@@ -77,7 +87,8 @@
     const loinc = "http://loinc.org";
     const codes = {
       height: "8302-2", panel: "85354-9", systolic: "8480-6",
-      diastolic: "8462-4", hdl: "2085-9", ldl: "13457-7"
+      diastolic: "8462-4", hdl: "2085-9", ldl: "13457-7",
+      calcium: "17861-6", creatinine: "2160-0"
     };
     const missing = "Not recorded";
     const params = new URLSearchParams(location.search);
@@ -113,12 +124,12 @@
       }
 
       try {
-        resultsStatus.textContent = "Loading your recent results…";
+        resultsStatus.textContent = "Loading sandbox results…";
         showResults(await readObservations(client));
       } catch {
         resultsStatus.textContent = "";
         document.getElementById("results-error").textContent =
-          "We couldn't load your recent results. Try refreshing the page or signing in again.";
+          "We couldn't load the sandbox results. Try refreshing the page or signing in again.";
       }
     }
 
@@ -164,7 +175,7 @@
       return age < 0 ? missing : age + " years";
     }
 
-    // Search all pages of Observation results for the authorized patient ID and the six LOINC codes.
+    // Search all pages of Observation results for the authorized patient ID and the configured LOINC codes.
     // The student sees results from this patient's record only.
     async function readObservations(client) {
       if (!client.patient.id) {
@@ -189,14 +200,14 @@
     }
 
     // Compare parsed result dates across all matches. The student sees the most recent Observation.
-    function latest(observations, code) {
+    function latest(observations, code, dateFor = resultDate) {
       let selected;
       let selectedTime = -Infinity;
       for (const observation of observations) {
         if (!hasCode(observation.code, code)) {
           continue;
         }
-        const parsedTime = Date.parse(resultDate(observation));
+        const parsedTime = Date.parse(dateFor(observation));
         const time = Number.isFinite(parsedTime) ? parsedTime : -Infinity;
         if (!selected || time > selectedTime) {
           selected = observation;
@@ -258,6 +269,27 @@
       }
     }
 
+    function showZometaLabs(observations) {
+      const today = new Date();
+      const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 6, 1));
+      const monthEnd = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0));
+      monthStart.setUTCDate(Math.min(today.getUTCDate(), monthEnd.getUTCDate()));
+
+      // Use the observation's effective date for the review window.
+      const datedResults = observations.filter(observation => {
+        const time = Date.parse(observation.effectiveDateTime);
+        return time >= monthStart.getTime() && time <= today.getTime()
+          && ["final", "amended", "corrected"].includes(observation.status);
+      });
+
+      for (const id of ["calcium", "creatinine"]) {
+        const observation = latest(datedResults, codes[id], result => result.effectiveDateTime);
+        const value = observation ? formatQuantity(observation.valueQuantity) : "No matching result in this window";
+        showResult(id, value, [observation?.effectiveDateTime.slice(0, 10)]);
+      }
+      document.getElementById("zometa").hidden = false;
+    }
+
     // Read the matching Observations' valueQuantity and date fields for the four rows.
     // If the search is empty, the student also sees the sandbox empty-state message.
     function showResults(observations) {
@@ -266,6 +298,7 @@
         showResult(id, formatQuantity(observation?.valueQuantity), [resultDate(observation).slice(0, 10)]);
       }
       showBloodPressure(observations);
+      showZometaLabs(observations);
       document.getElementById("results").hidden = false;
       resultsStatus.textContent = observations.length
         ? ""
