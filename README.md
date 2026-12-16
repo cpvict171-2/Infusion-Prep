@@ -25,6 +25,10 @@ The Zometa section looks for serum or plasma calcium (17861-6) and creatinine (2
 
 The selector reuses the signed-in patient's Observation results. The additional views use the latest matching final, amended, or corrected Observation by FHIR effective date. They support the listed LOINC-coded Observation records or embedded CBC components; other codes or report-only formats may not appear. CBC and type-and-screen panel rows indicate that a matching panel record exists, not that the panel is complete or a specimen is valid. Individual CBC values can come from different draws. No card indicates clinical clearance.
 
+### Lab trends
+
+The signed-in review charts a lab only when there are at least two comparable numeric observations at different times in the selected treatment’s window. Units are kept separate and are not converted. Conflicting values for the same timestamp are omitted from a trend. The expandable values list shows the recorded values and dates for plotted points. A missing chart is not evidence that a test was not performed.
+
 ## SMART authorization
 
 - **Launch type and issuer.** The standalone launch starts in `launch.html`. For a direct launch, the app constructs the issuer URL for the SMART Health IT R4 patient simulator. The SMART JavaScript client uses the issuer to discover the sandbox's authorization and token endpoints.
