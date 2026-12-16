@@ -62,6 +62,7 @@
       <section id="zometa" class="panel" aria-labelledby="zometa-heading" hidden>
         <h2 id="zometa-heading">Zometa lab review</h2>
         <p>Latest matching results dated within the past six months.</p>
+        <p id="zometa-status" role="status"></p>
         <dl class="results">
           <div><dt>Serum or plasma calcium</dt><dd id="calcium"></dd></div>
           <div><dt>Serum or plasma creatinine</dt><dd id="creatinine"></dd></div>
@@ -128,6 +129,7 @@
         showResults(await readObservations(client));
       } catch {
         resultsStatus.textContent = "";
+        showZometaLoadError();
         document.getElementById("results-error").textContent =
           "We couldn't load the sandbox results. Try refreshing the page or signing in again.";
       }
@@ -269,6 +271,14 @@
       }
     }
 
+    function showZometaLoadError() {
+      const panel = document.getElementById("zometa");
+      document.getElementById("zometa-status").textContent =
+        "Couldn’t load labs. Refresh or sign in again.";
+      panel.querySelector(".results").hidden = true;
+      panel.hidden = false;
+    }
+
     function showZometaLabs(observations) {
       const today = new Date();
       const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 6, 1));
@@ -282,12 +292,30 @@
           && ["final", "amended", "corrected"].includes(observation.status);
       });
 
+      const noMatch = [];
+      const noValue = [];
       for (const id of ["calcium", "creatinine"]) {
         const observation = latest(datedResults, codes[id], result => result.effectiveDateTime);
         const value = observation ? formatQuantity(observation.valueQuantity) : "No matching result in this window";
         showResult(id, value, [observation?.effectiveDateTime.slice(0, 10)]);
+        if (!observation) {
+          noMatch.push(id);
+        } else if (!Number.isFinite(observation.valueQuantity?.value)) {
+          noValue.push(id);
+        }
       }
-      document.getElementById("zometa").hidden = false;
+
+      // Report data availability only, not eligibility for treatment.
+      const messages = [];
+      if (noMatch.length) messages.push("Missing recent labs: " + noMatch.join(" and ") + ".");
+      if (noValue.length) messages.push("Value not recorded: " + noValue.join(" and ") + ".");
+      if (messages.length) messages.push("Refer to ordering provider.");
+      document.getElementById("zometa-status").textContent = messages.length
+        ? messages.join(" ")
+        : "Both labs found. Review before treatment.";
+      const panel = document.getElementById("zometa");
+      panel.querySelector(".results").hidden = false;
+      panel.hidden = false;
     }
 
     // Read the matching Observations' valueQuantity and date fields for the four rows.
