@@ -59,6 +59,23 @@
         </dl>
       </section>
 
+      <div class="panel" id="treatment-controls" hidden>
+        <label for="treatment"><strong>Treatment</strong></label>
+        <select id="treatment">
+          <option value="zometa">Zometa</option>
+          <option value="magnesium">Magnesium sulfate</option>
+          <option value="iron">Iron infusion</option>
+          <option value="rbc">RBC transfusion</option>
+        </select>
+      </div>
+      <section id="treatment-labs" class="panel" aria-labelledby="treatment-heading" hidden>
+        <h2 id="treatment-heading"></h2>
+        <p id="treatment-window"></p>
+        <dl id="treatment-results" class="results"></dl>
+        <p id="treatment-note"></p>
+        <p>Sandbox demo. Review the source record and follow your local protocol. The display window does not establish treatment eligibility.</p>
+      </section>
+
       <section id="zometa" class="panel" aria-labelledby="zometa-heading" hidden>
         <h2 id="zometa-heading">Zometa lab review</h2>
         <p>Latest matching results dated within the past six months.</p>
@@ -89,7 +106,35 @@
     const codes = {
       height: "8302-2", panel: "85354-9", systolic: "8480-6",
       diastolic: "8462-4", hdl: "2085-9", ldl: "13457-7",
-      calcium: "17861-6", creatinine: "2160-0"
+      calcium: "17861-6", creatinine: "2160-0",
+      magnesium: "19123-9", ferritin: "2276-4",
+      cbc: "58410-2", cbcWithDiff: "57021-8",
+      wbc: "6690-2", rbcCount: "789-8", hemoglobin: "718-7",
+      hematocrit: "4544-3", platelets: "777-3", typeScreen: "34532-2"
+    };
+    // These windows decide what the demo displays, not whether to treat.
+    const treatmentViews = {
+      magnesium: {
+        title: "Magnesium sulfate lab review", days: 7, window: "past 7 days",
+        rows: [["Magnesium", [codes.magnesium]]]
+      },
+      iron: {
+        title: "Iron infusion lab review", months: 1, window: "past month",
+        rows: [["Ferritin", [codes.ferritin]]]
+      },
+      rbc: {
+        title: "RBC transfusion lab review", days: 4, window: "past 4 days",
+        rows: [
+          ["CBC panel", [codes.cbc, codes.cbcWithDiff], true],
+          ["White blood cell count", [codes.wbc]],
+          ["Red blood cell count", [codes.rbcCount]],
+          ["Hemoglobin", [codes.hemoglobin]],
+          ["Hematocrit", [codes.hematocrit]],
+          ["Platelet count", [codes.platelets]],
+          ["Type and screen panel", [codes.typeScreen], true]
+        ],
+        note: "Panel rows show that a matching record was found, not that the panel is complete or a blood bank specimen is valid. Individual results may come from different draws."
+      }
     };
     const missing = "Not recorded";
     const params = new URLSearchParams(location.search);
@@ -279,18 +324,25 @@
       panel.hidden = false;
     }
 
-    function showZometaLabs(observations) {
-      const today = new Date();
-      const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 6, 1));
+    function monthsAgo(today, months) {
+      const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - months, 1));
       const monthEnd = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0));
       monthStart.setUTCDate(Math.min(today.getUTCDate(), monthEnd.getUTCDate()));
 
-      // Use the observation's effective date for the review window.
-      const datedResults = observations.filter(observation => {
+      return monthStart.getTime();
+    }
+
+    function resultsInWindow(observations, start, now) {
+      return observations.filter(observation => {
         const time = Date.parse(observation.effectiveDateTime);
-        return time >= monthStart.getTime() && time <= today.getTime()
+        return time >= start && time <= now
           && ["final", "amended", "corrected"].includes(observation.status);
       });
+    }
+
+    function showZometaLabs(observations) {
+      const today = new Date();
+      const datedResults = resultsInWindow(observations, monthsAgo(today, 6), today.getTime());
 
       const noMatch = [];
       const noValue = [];
@@ -318,6 +370,68 @@
       panel.hidden = false;
     }
 
+    function treatmentRows(view, observations, today = new Date()) {
+      const cutoff = view.days ? today.getTime() - view.days * 86400000 : monthsAgo(today, view.months);
+      const eligible = resultsInWindow(observations, cutoff, today.getTime());
+      return view.rows.map(([label, matches, isPanel]) => {
+        let latestMatch;
+        function consider(concept, quantity, date) {
+          if (!matches.some(code => hasCode(concept, code))) return;
+          if (!latestMatch || Date.parse(date) > Date.parse(latestMatch.date)) {
+            latestMatch = { quantity, date };
+          }
+        }
+        for (const o of eligible) {
+          consider(o.code, o.valueQuantity, o.effectiveDateTime);
+          if (!isPanel) {
+            for (const c of o.component || []) {
+              consider(c.code, c.valueQuantity, o.effectiveDateTime);
+            }
+          }
+        }
+        const value = !latestMatch ? "No matching result in this window"
+          : isPanel ? "Panel record found. Review source record."
+          : formatQuantity(latestMatch.quantity);
+        return { label, value, date: latestMatch?.date.slice(0, 10) };
+      });
+    }
+
+    function showTreatment(observations, selected) {
+      const panel = document.getElementById("treatment-labs");
+      const view = treatmentViews[selected];
+      if (!view) {
+        panel.hidden = true;
+        showZometaLabs(observations);
+        return;
+      }
+      document.getElementById("zometa").hidden = true;
+      document.getElementById("treatment-heading").textContent = view.title;
+      document.getElementById("treatment-window").textContent =
+        "Latest matching results within the " + view.window + ".";
+      document.getElementById("treatment-note").textContent = view.note || "";
+      const results = document.getElementById("treatment-results");
+      results.replaceChildren();
+      for (const { label, value, date } of treatmentRows(view, observations)) {
+        const row = document.createElement("div");
+        const term = document.createElement("dt");
+        term.textContent = label;
+        const detail = document.createElement("dd");
+        const reading = document.createElement("span");
+        reading.className = "result-value";
+        reading.textContent = value;
+        detail.append(reading);
+        if (date) {
+          const collected = document.createElement("span");
+          collected.className = "result-date";
+          collected.textContent = date;
+          detail.append(collected);
+        }
+        row.append(term, detail);
+        results.append(row);
+      }
+      panel.hidden = false;
+    }
+
     // Read the matching Observations' valueQuantity and date fields for the four rows.
     // If the search is empty, the student also sees the sandbox empty-state message.
     function showResults(observations) {
@@ -326,7 +440,10 @@
         showResult(id, formatQuantity(observation?.valueQuantity), [resultDate(observation).slice(0, 10)]);
       }
       showBloodPressure(observations);
-      showZometaLabs(observations);
+      const select = document.getElementById("treatment");
+      showTreatment(observations, select.value);
+      select.onchange = () => showTreatment(observations, select.value);
+      document.getElementById("treatment-controls").hidden = false;
       document.getElementById("results").hidden = false;
       resultsStatus.textContent = observations.length
         ? ""
