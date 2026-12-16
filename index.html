@@ -80,6 +80,12 @@
     .review-panel h2 { font-size: clamp(1.35rem, 4vw, 1.85rem); letter-spacing: -.025em; }
     .review-panel .result-value { font-size: 1.25rem; }
     .review-panel .results > div { min-width: 0; }
+    .trend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .8rem; }
+    .trend-card { border: 1px solid var(--line); border-radius: .75rem; padding: .9rem; min-width: 0; }
+    .trend-card h3 { margin: 0 0 .5rem; font-size: 1rem; }
+    .trend-card svg { width: 100%; height: auto; display: block; color: var(--teal); }
+    .trend-card summary { color: var(--teal); cursor: pointer; padding-block: .35rem; }
+    .trend-card ul { padding-inline-start: 1.15rem; margin: .15rem 0; }
     .support-panel { background: #f9fbfc; }
     .support-panel .results > div { background: #fff; }
     @media (max-width: 28rem) {
@@ -163,6 +169,12 @@
       </section>
 
       </div>
+
+      <section id="trends" class="panel" aria-labelledby="trends-heading" hidden>
+        <h2 id="trends-heading">Lab trends</h2>
+        <p class="safety-note">Numeric results in the selected treatment’s display window. Each line uses one reported unit; gaps do not imply measurements between draws.</p>
+        <div id="trend-grid" class="trend-grid"></div>
+      </section>
 
       <section class="panel support-panel" aria-labelledby="results-heading">
         <h2 id="results-heading">Recent results</h2>
@@ -472,7 +484,98 @@
       });
     }
 
+    function trendSeries(matches, observations) {
+      const groups = new Map();
+      function add(coding, quantity, date) {
+        if (!matches.some(code => hasCode(coding, code)) || !Number.isFinite(quantity?.value)) return;
+        const unit = quantity.unit || quantity.code;
+        if (!unit) return;
+        // Keep unit and coding differences separate; do not attempt conversions.
+        const key = JSON.stringify([unit, quantity.system || "", quantity.code || ""]);
+        if (!groups.has(key)) groups.set(key, { unit, byTime: new Map() });
+        const bucket = groups.get(key).byTime;
+        const time = Date.parse(date);
+        if (!bucket.has(time)) bucket.set(time, { time, date, value: quantity.value });
+        else if (bucket.get(time)?.value !== quantity.value) bucket.set(time, null);
+      }
+      for (const o of observations) {
+        add(o.code, o.valueQuantity, o.effectiveDateTime);
+        for (const c of o.component || []) add(c.code, c.valueQuantity, o.effectiveDateTime);
+      }
+      return Array.from(groups.values(), ({ unit, byTime }) => ({
+        unit, points: Array.from(byTime.values()).filter(Boolean).sort((a, b) => a.time - b.time)
+      })).filter(group => group.points.length >= 2);
+    }
+
+    function trendElement(tag, text) {
+      const e = document.createElement(tag);
+      if (text !== undefined) e.textContent = text;
+      return e;
+    }
+
+    function drawTrend(label, series) {
+      const { unit, points } = series;
+      const card = trendElement("article");
+      card.className = "trend-card";
+      card.append(trendElement("h3", label + " · " + unit));
+      const svgNS = "http://www.w3.org/2000/svg";
+      function node(tag, attrs, text) {
+        const e = document.createElementNS(svgNS, tag);
+        for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+      let lo = Infinity, hi = -Infinity;
+      for (const point of points) { lo = Math.min(lo, point.value); hi = Math.max(hi, point.value); }
+      const first = points[0], last = points[points.length - 1];
+      const x = p => 65 + 277 * (p.time - first.time) / (last.time - first.time);
+      const y = p => hi === lo ? 58 : 94 - 72 * (p.value - lo) / (hi - lo);
+      const svg = node("svg", {
+        viewBox: "0 0 360 125", role: "img",
+        "aria-label": label + " trend in " + unit + ". Exact values are listed below."
+      });
+      svg.append(node("path", { d: "M65 14V97H342", fill: "none", stroke: "#91a3ab" }));
+      for (const value of lo === hi ? [lo] : [lo, hi]) {
+        svg.append(node("text", { x: 59, y: y({ value }) + 3, "text-anchor": "end", "font-size": 10, fill: "#435c69" }, Number(value.toPrecision(5)).toString()));
+      }
+      svg.append(node("polyline", {
+        points: points.map(p => x(p) + "," + y(p)).join(" "),
+        fill: "none", stroke: "currentColor", "stroke-width": 2
+      }));
+      for (const p of points) svg.append(node("circle", { cx: x(p), cy: y(p), r: 3, fill: "currentColor" }));
+      svg.append(
+        node("text", { x: 65, y: 115, "font-size": 10, fill: "#435c69" }, first.date.slice(0, 10)),
+        node("text", { x: 342, y: 115, "text-anchor": "end", "font-size": 10, fill: "#435c69" }, last.date.slice(0, 10))
+      );
+      const details = trendElement("details");
+      details.append(trendElement("summary", "Show recorded values (" + points.length + ")"));
+      const list = trendElement("ul");
+      for (const p of points) list.append(trendElement("li", p.date + " · " + p.value + " " + unit));
+      details.append(list);
+      card.append(svg, details);
+      return card;
+    }
+
+    function showTrends(observations, selected, today = new Date()) {
+      const view = treatmentViews[selected] || {
+        months: 6, rows: [["Calcium", [codes.calcium]], ["Creatinine", [codes.creatinine]]]
+      };
+      const cutoff = view.days ? today.getTime() - view.days * 86400000 : monthsAgo(today, view.months);
+      const recent = resultsInWindow(observations, cutoff, today.getTime());
+      const grid = document.getElementById("trend-grid");
+      grid.replaceChildren();
+      for (const [label, matches, isPanel] of view.rows) {
+        if (isPanel) continue;
+        for (const series of trendSeries(matches, recent)) grid.append(drawTrend(label, series));
+      }
+      if (!grid.childElementCount) {
+        grid.append(trendElement("p", "No trends to show. A graph needs at least two dated numeric results in the same unit within this treatment’s window."));
+      }
+      document.getElementById("trends").hidden = false;
+    }
+
     function showTreatment(observations, selected) {
+      showTrends(observations, selected);
       const panel = document.getElementById("treatment-labs");
       const view = treatmentViews[selected];
       if (!view) {
