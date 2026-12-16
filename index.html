@@ -57,6 +57,34 @@
     #treatment-note:empty, #results-error:empty, #record-error:empty { display: none; }
     .error { color: #8a1f1f; }
     .safety-note { color: var(--muted); font-size: .92rem; margin-top: 1rem; }
+    main:has(#record:not([hidden])) .masthead {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: .4rem 1.2rem; padding: 1rem 1.4rem; background: #fff;
+    }
+    main:has(#record:not([hidden])) .masthead h1 { font-size: 1.55rem; margin: 0; }
+    main:has(#record:not([hidden])) .masthead .eyebrow { margin-bottom: .25rem; font-size: .68rem; }
+    main:has(#record:not([hidden])) .masthead .lede { font-size: .95rem; }
+    .workspace-bar, .workspace-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+    .workspace-bar { justify-content: space-between; margin-top: .75rem; }
+    .workspace-nav a, #sign-out {
+      border: 1px solid var(--line); background: var(--surface);
+      border-radius: 999px; padding: .35rem .85rem; font-size: .9rem;
+      font-weight: 650; text-decoration: none;
+    }
+    .workspace-nav a:hover, #sign-out:hover { background: var(--soft); }
+    .patient-panel { background: linear-gradient(115deg,#e8f4f1,#fff); }
+    .patient-panel .identity { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .patient-name { grid-column: 1 / -1; padding-bottom: .65rem; border-bottom: 1px solid var(--line); }
+    .patient-name dd { font-size: clamp(1.65rem, 5vw, 2.35rem); font-weight: 750; line-height: 1.2; letter-spacing: -.035em; }
+    .patient-panel dt { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .055em; }
+    .review-panel h2 { font-size: clamp(1.35rem, 4vw, 1.85rem); letter-spacing: -.025em; }
+    .review-panel .result-value { font-size: 1.25rem; }
+    .review-panel .results > div { min-width: 0; }
+    .support-panel { background: #f9fbfc; }
+    .support-panel .results > div { background: #fff; }
+    @media (max-width: 28rem) {
+      .patient-panel .identity { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     @media (max-width: 38rem) {
       .results { grid-template-columns: 1fr; }
       #treatment-controls { align-items: stretch; flex-direction: column; }
@@ -66,8 +94,10 @@
 <body>
   <main>
     <header class="masthead">
-      <p class="eyebrow">Infusion nursing workspace</p>
-      <h1>Infusion-Prep</h1>
+      <div>
+        <p class="eyebrow">Infusion nursing workspace</p>
+        <h1>Infusion-Prep</h1>
+      </div>
       <p class="lede">Review the labs that matter before an infusion.</p>
     </header>
     <p id="record-status" role="status">Loading the sandbox patient record…</p>
@@ -84,16 +114,26 @@
     </div>
 
     <div id="record" hidden>
-      <section class="panel" aria-labelledby="identity-heading">
-        <h2 id="identity-heading">Patient details</h2>
+      <div class="workspace-bar">
+        <nav class="workspace-nav" aria-label="Review sections">
+          <a href="#identity-heading">Patient</a>
+          <a href="#lab-review">Treatment labs</a>
+          <a href="#results-heading">Other results</a>
+        </nav>
+        <a href="./" id="sign-out">Sign out</a>
+      </div>
+
+      <section class="panel patient-panel" aria-labelledby="identity-heading">
+        <h2 id="identity-heading" class="eyebrow">Selected sandbox patient</h2>
         <dl class="identity">
-          <div><dt>Name</dt><dd id="name"></dd></div>
+          <div class="patient-name"><dt>Name</dt><dd id="name"></dd></div>
           <div><dt>Gender</dt><dd id="gender"></dd></div>
           <div><dt>Birth date</dt><dd id="birth-date"></dd></div>
           <div><dt>Age</dt><dd id="age"></dd></div>
         </dl>
       </section>
 
+      <div id="lab-review">
       <div class="panel" id="treatment-controls" hidden>
         <label for="treatment"><strong>Treatment</strong></label>
         <select id="treatment">
@@ -103,7 +143,7 @@
           <option value="rbc">RBC transfusion</option>
         </select>
       </div>
-      <section id="treatment-labs" class="panel" aria-labelledby="treatment-heading" hidden>
+      <section id="treatment-labs" class="panel review-panel" aria-labelledby="treatment-heading" hidden>
         <h2 id="treatment-heading"></h2>
         <p id="treatment-window"></p>
         <dl id="treatment-results" class="results"></dl>
@@ -111,7 +151,7 @@
         <p class="safety-note">Sandbox demo. Review the source record and follow your local protocol. The display window does not establish treatment eligibility.</p>
       </section>
 
-      <section id="zometa" class="panel" aria-labelledby="zometa-heading" hidden>
+      <section id="zometa" class="panel review-panel" aria-labelledby="zometa-heading" hidden>
         <h2 id="zometa-heading">Zometa lab review</h2>
         <p>Latest matching results dated within the past six months.</p>
         <p id="zometa-status" role="status"></p>
@@ -122,7 +162,9 @@
         <p class="safety-note">Sandbox demo. Review values in the source record and follow your local protocol.</p>
       </section>
 
-      <section class="panel" aria-labelledby="results-heading">
+      </div>
+
+      <section class="panel support-panel" aria-labelledby="results-heading">
         <h2 id="results-heading">Recent results</h2>
         <p id="results-status" role="status"></p>
         <p id="results-error" class="error" role="alert"></p>
@@ -133,7 +175,6 @@
           <div><dt>LDL</dt><dd id="ldl"></dd></div>
         </dl>
       </section>
-      <a href="./" id="sign-out">Sign out</a>
     </div>
   </main>
   <script>
