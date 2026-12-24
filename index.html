@@ -28,6 +28,8 @@
     .results > div:last-child { padding-bottom: 0; }
     .result-value { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
     .result-date { display: block; color: #455968; font-size: .9375rem; }
+    .source-value { color: #455968; font-size: .875rem; margin-top: .25rem; }
+    .source-value summary { cursor: pointer; }
     .error { color: #8a1f1f; }
     a { color: #075a75; display: inline-block; padding-block: .625rem; text-underline-offset: .2em; }
     a:focus-visible { outline: 3px solid #075a75; outline-offset: 3px; }
@@ -61,7 +63,7 @@
 
       <section id="zometa" class="panel" aria-labelledby="zometa-heading" hidden>
         <h2 id="zometa-heading">Zometa lab review</h2>
-        <p>Latest matching results dated within the past six months.</p>
+        <p>Latest matching results dated within the past six months. Values are rounded to one decimal place for display; expand Original value to review the unrounded result.</p>
         <dl class="results">
           <div><dt>Serum or plasma calcium</dt><dd id="calcium"></dd></div>
           <div><dt>Serum or plasma creatinine</dt><dd id="creatinine"></dd></div>
@@ -225,6 +227,17 @@
       return [quantity.value, quantity.unit || quantity.code].filter(part => part !== undefined).join(" ");
     }
 
+    // Round only the displayed treatment-specific laboratory value. Preserve the source quantity.
+    function formatRoundedLab(quantity) {
+      if (!Number.isFinite(quantity?.value)) {
+        return missing;
+      }
+      const rounded = new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false
+      }).format(quantity.value);
+      return [rounded, quantity.unit || quantity.code].filter(part => part !== undefined).join(" ");
+    }
+
     // Read systolic and diastolic valueQuantity fields from the latest panel's components.
     // If there is no panel, use the latest separate readings and label their dates when they differ.
     function showBloodPressure(observations) {
@@ -255,7 +268,7 @@
     }
 
     // Put the value and any recorded dates in the labeled result row as plain text.
-    function showResult(id, value, dates) {
+    function showResult(id, value, dates, sourceValue) {
       const row = document.getElementById(id);
       const reading = document.createElement("span");
       reading.className = "result-value";
@@ -266,6 +279,16 @@
         dateLine.className = "result-date";
         dateLine.textContent = date;
         row.append(dateLine);
+      }
+      if (sourceValue !== undefined && sourceValue !== missing) {
+        const source = document.createElement("details");
+        source.className = "source-value";
+        const label = document.createElement("summary");
+        label.textContent = "Original value";
+        const original = document.createElement("span");
+        original.textContent = sourceValue;
+        source.append(label, original);
+        row.append(source);
       }
     }
 
@@ -284,8 +307,9 @@
 
       for (const id of ["calcium", "creatinine"]) {
         const observation = latest(datedResults, codes[id], result => result.effectiveDateTime);
-        const value = observation ? formatQuantity(observation.valueQuantity) : "No matching result in this window";
-        showResult(id, value, [observation?.effectiveDateTime.slice(0, 10)]);
+        const value = observation ? formatRoundedLab(observation.valueQuantity) : "No matching result in this window";
+        const sourceValue = observation ? formatQuantity(observation.valueQuantity) : undefined;
+        showResult(id, value, [observation?.effectiveDateTime.slice(0, 10)], sourceValue);
       }
       document.getElementById("zometa").hidden = false;
     }
