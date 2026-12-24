@@ -28,12 +28,12 @@ Infusion-Prep is a browser-based SMART on FHIR educational app for infusion nurs
 4. The browser returns to **Infusion-Prep**. Confirm the patient name under Patient details and locate the **Zometa lab review** panel.
 5. Review the serum or plasma calcium and creatinine rows, including their date and units. On December 24, 2026, this flow returned these results from the sandbox:
 
-   | Lab | Value | Date displayed |
-   | --- | --- | --- |
-   | Calcium | 9.79 mg/dL | 2026-07-13 |
-   | Creatinine | 3.2645 mg/dL | 2026-07-13 |
+   | Lab | Displayed value | Original value | Date displayed |
+   | --- | --- | --- | --- |
+   | Calcium | 9.8 mg/dL | 9.79 mg/dL | 2026-07-13 |
+   | Creatinine | 3.3 mg/dL | 3.2645 mg/dL | 2026-07-13 |
 
-   These are retrieved synthetic observations, not values hardcoded into the app. The lookback window moves with the current date; results may change or become too old to display.
+   These are retrieved synthetic observations, not values hardcoded into the app. Displayed treatment-specific lab results are rounded to one decimal place; expand **Original value** to read the exact source quantity. The lookback window moves with the current date; results may change or become too old to display.
 6. Click **Sign out** to clear the browser session and return to the starting screen. To see the missing-result behavior, use the general launch link above and select another synthetic patient, such as Albertina Klocko, whose Zometa results were not in the window when tested.
 
 If a request fails, sign out and reopen the first link. The sandbox can change or reset its sample records; if the preselected test patient is unavailable, the general launch link still opens the sandbox patient picker.
@@ -68,7 +68,7 @@ The actual app includes height, blood pressure, HDL and LDL codes in the same se
 | Zometa: serum or plasma calcium | [17861-6](https://loinc.org/17861-6/) | Past six calendar months |
 | Zometa: serum or plasma creatinine | [2160-0](https://loinc.org/2160-0/) | Past six calendar months |
 
-**How resources relate:** An Observation references the Patient resource through its `subject`. The SMART context's patient ID determines whose observations are requested. The LOINC code identifies which test was recorded. The app selects matching results using `effectiveDateTime` and accepts final, amended or corrected results within the window. It displays each latest result independently using `valueQuantity.value`, `valueQuantity.unit` or the coded unit, and the effective date.
+**How resources relate:** An Observation references the Patient resource through its `subject`. The SMART context's patient ID determines whose observations are requested. The LOINC code identifies which test was recorded. The app selects matching results using `effectiveDateTime` and accepts final, amended or corrected results within the window. It displays each latest result independently using `valueQuantity.value`, `valueQuantity.unit` or the coded unit, and the effective date. The primary treatment lab value is rounded to one decimal place for readability, with the unrounded value expandable. Neither the original resource nor the date/status filtering is changed.
 
 Code to review in [index.html](https://github.com/cpvict171-2/Infusion-Prep/blob/credential-prep/index.html):
 
@@ -133,7 +133,7 @@ The authorization code is not a lab result. It is exchanged for an access token;
 
 | What the user sees | Meaning |
 | --- | --- |
-| Lab value, units and date | The latest matching observation that met the display filters. |
+| Lab value, units and date | The latest matching observation that met the display filters. The treatment-specific lab value is rounded to one decimal place for display only; expand Original value for the exact quantity supplied by the server. |
 | No matching result in this window | No returned observation meets the lab code, date and status filters. It does not prove the lab was never collected or that the patient has a normal result. |
 | Not recorded | The matching resource lacks a usable numeric value, or the general result/field is unavailable. |
 | Couldn't load the sandbox results | The request failed; this is different from a successful response with no matching results. |
