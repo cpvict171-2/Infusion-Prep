@@ -2,9 +2,10 @@
 
 **Review the labs that matter before an infusion.**
 
-Infusion-Prep is a browser-based SMART on FHIR educational app for infusion nurses. It brings relevant lab results and their dates into one view to support pre-infusion review. The current deployed example focuses on zoledronic acid (Zometa).
+Infusion-Prep is a browser-based SMART on FHIR educational app for infusion nurses. It brings relevant lab results and their dates into one view to support pre-infusion review. The dashboard lets the nurse select an infusion treatment, review relevant results and see available lab trends. Zometa is the verified end-to-end credential example.
 
-- **[Launch the verified demo patient](https://cpvict171-2.github.io/Infusion-Prep/launch.html?iss=https%3A%2F%2Flaunch.smarthealthit.org%2Fv%2Fr4%2Fsim%2FWzMsImM4NmM0MDBlLWZmODgtYTFlMy0yZTIzLWNhYTRkODMxMWY0NyIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0%2Ffhir)**
+- **[Open Infusion-Prep](https://cpvict171-2.github.io/Infusion-Prep/)**
+- [Launch the verified demo patient directly](https://cpvict171-2.github.io/Infusion-Prep/launch.html?iss=https%3A%2F%2Flaunch.smarthealthit.org%2Fv%2Fr4%2Fsim%2FWzMsImM4NmM0MDBlLWZmODgtYTFlMy0yZTIzLWNhYTRkODMxMWY0NyIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0%2Ffhir)
 - [Launch with the general sandbox patient picker](https://cpvict171-2.github.io/Infusion-Prep/launch.html)
 - [Repository and source for the deployed version](https://github.com/cpvict171-2/Infusion-Prep/tree/credential-prep)
 
@@ -14,7 +15,8 @@ Infusion-Prep is a browser-based SMART on FHIR educational app for infusion nurs
 
 | Setting | Value |
 | --- | --- |
-| First URL | [Launch the verified demo patient](https://cpvict171-2.github.io/Infusion-Prep/launch.html?iss=https%3A%2F%2Flaunch.smarthealthit.org%2Fv%2Fr4%2Fsim%2FWzMsImM4NmM0MDBlLWZmODgtYTFlMy0yZTIzLWNhYTRkODMxMWY0NyIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0%2Ffhir) |
+| Starting URL | [Open Infusion-Prep](https://cpvict171-2.github.io/Infusion-Prep/) |
+| Direct demo launch | [Launch the verified demo patient](https://cpvict171-2.github.io/Infusion-Prep/launch.html?iss=https%3A%2F%2Flaunch.smarthealthit.org%2Fv%2Fr4%2Fsim%2FWzMsImM4NmM0MDBlLWZmODgtYTFlMy0yZTIzLWNhYTRkODMxMWY0NyIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0%2Ffhir) |
 | Sandbox | SMART Health IT R4 (`launch.smarthealthit.org`) |
 | Launch mode | Patient standalone (simulator launch type `3`) |
 | Demo patient | Herschel Hans Greenfelder (synthetic sandbox record) |
@@ -22,10 +24,10 @@ Infusion-Prep is a browser-based SMART on FHIR educational app for infusion nurs
 
 ### Try the app
 
-1. Open the first URL in a new browser tab. The launch page redirects to the SMART sandbox.
+1. Open the starting URL in a fresh browser tab and click **Start demo**. (If a previous session is still displayed, choose **Sign out** first.) The launch page redirects to the SMART sandbox. The direct demo launch above also works.
 2. Confirm that **Mr. Herschel Hans Greenfelder** is selected on Patient Login and click **Login**. This is a demonstration login, not a real patient's account.
 3. Review the permissions on Authorize App Launch and click **Approve**.
-4. The browser returns to **Infusion-Prep**. Confirm the patient name under Patient details and locate the **Zometa lab review** panel.
+4. The browser returns to **Infusion-Prep**. Confirm the selected patient, choose **Zometa** in the infusion treatment selector, and locate the **Zometa lab review** panel.
 5. Review the serum or plasma calcium and creatinine rows, including their date and units. On December 24, 2026, this flow returned these results from the sandbox:
 
    | Lab | Displayed value | Original value | Date displayed |
@@ -34,7 +36,8 @@ Infusion-Prep is a browser-based SMART on FHIR educational app for infusion nurs
    | Creatinine | 3.3 mg/dL | 3.2645 mg/dL | 2026-07-13 |
 
    These are retrieved synthetic observations, not values hardcoded into the app. Displayed treatment-specific lab results are rounded to one decimal place; expand **Original value** to read the exact source quantity. The lookback window moves with the current date; results may change or become too old to display.
-6. Click **Sign out** to clear the browser session and return to the starting screen. To see the missing-result behavior, use the general launch link above and select another synthetic patient, such as Albertina Klocko, whose Zometa results were not in the window when tested.
+6. Scroll to **Lab trends** to view trend charts when at least two comparable dated results exist. Select another treatment from the selector to see its lab list and any available data (a sandbox record may not include those tests).
+7. Click **Sign out** to clear the browser session and return to the starting screen. To see the missing-result behavior, use the general launch link above and select another synthetic patient, such as Albertina Klocko, whose Zometa results were not in the window when tested.
 
 If a request fails, sign out and reopen the first link. The sandbox can change or reset its sample records; if the preselected test patient is unavailable, the general launch link still opens the sandbox patient picker.
 
@@ -42,9 +45,9 @@ If a request fails, sign out and reopen the first link. The sandbox can change o
 
 - **Intended users:** Infusion nurses reviewing patient lab results before a scheduled infusion.
 - **Problem:** Relevant lab results may be scattered across a patient's record. A nurse needs to know which results were recorded and how recent they are.
-- **Workflow:** Sign in, confirm the selected patient, and review calcium and creatinine in a dedicated lab panel. Values, units and dates are displayed together, with a message when matching results are not available.
-- **Changes beyond the starter:** The starter workflow reads the authorized patient's demographics and general observations. Infusion-Prep adds the two LOINC codes for calcium and creatinine to the existing observation request, filters the returned results by date and status, and presents the latest matching value for each lab in a separate treatment-specific panel.
-- **Scope:** Zometa is the first implemented example in the deployed credential version. Other infusion treatments are planned extensions. The six-month display window is a demonstration setting, not a clinical eligibility rule.
+- **Workflow:** Sign in, confirm the selected patient, choose the infusion treatment, and review the relevant lab cards and available trends. Values, units and dates are displayed together, with a message when matching results are not available.
+- **Changes beyond the starter:** The starter workflow reads the authorized patient's demographics and general observations. Infusion-Prep adds treatment-specific LOINC codes to the existing observation request, filters the returned results by date and status, and presents the latest matching values in a nurse-focused dashboard. The treatment selector, lab cards and comparable-unit trend charts are additions beyond the starter app.
+- **Scope:** The treatment selector also includes magnesium sulfate, iron infusion, and RBC transfusion. Zometa is the primary credential walkthrough with a verified positive sandbox case; the other treatment filters were tested using synthetic fixtures. The displayed time windows are demonstration settings, not clinical eligibility rules. Trends appear only when at least two comparable dated results exist.
 
 ## Requirement 2: FHIR data retrieval and use
 
@@ -61,12 +64,16 @@ For example, an Observation search restricted to the two relevant lab codes woul
 GET Observation?patient={patientId}&code=http://loinc.org|17861-6,http://loinc.org|2160-0
 ```
 
-The actual app includes height, blood pressure, HDL and LDL codes in the same search. It uses `URLSearchParams` to encode the query, `flat: true` to collect resources from search bundles, and `pageLimit: 0` to follow all available pages.
+The actual app also requests the other supported treatment lab codes below, height, blood pressure, HDL and LDL in the same search. It uses `URLSearchParams` to encode the query, `flat: true` to collect resources from search bundles, and `pageLimit: 0` to follow all available pages.
 
 | Treatment example | Observation code (LOINC) | Display window |
 | --- | --- | --- |
 | Zometa: serum or plasma calcium | [17861-6](https://loinc.org/17861-6/) | Past six calendar months |
 | Zometa: serum or plasma creatinine | [2160-0](https://loinc.org/2160-0/) | Past six calendar months |
+| Magnesium sulfate: magnesium | 19123-9 | Past 7 days |
+| Iron infusion: ferritin | 2276-4 | Past month |
+| RBC transfusion: CBC and platelets | CBC panel 58410-2 or 57021-8; WBC 6690-2; RBC 789-8; Hgb 718-7; Hct 4544-3; platelets 777-3 | Past 4 days |
+| RBC transfusion: type and screen | 34532-2 | Past 4 days |
 
 **How resources relate:** An Observation references the Patient resource through its `subject`. The SMART context's patient ID determines whose observations are requested. The LOINC code identifies which test was recorded. The app selects matching results using `effectiveDateTime` and accepts final, amended or corrected results within the window. It displays each latest result independently using `valueQuantity.value`, `valueQuantity.unit` or the coded unit, and the effective date. The primary treatment lab value is rounded to one decimal place for readability, with the unrounded value expandable. Neither the original resource nor the date/status filtering is changed.
 
@@ -75,6 +82,8 @@ Code to review in [index.html](https://github.com/cpvict171-2/Infusion-Prep/blob
 - `loadRecord()`: obtains the authorized client and reads the Patient.
 - `readObservations()`: makes the patient-specific Observation request using the configured codes.
 - `showZometaLabs()`: filters and selects the most recent eligible calcium and creatinine.
+- `showTreatment()` and `treatmentRows()`: switch the treatment-specific view and display relevant lab observations or panel components.
+- `showTrends()` and `trendSeries()`: group dated numeric results by comparable coded units and render charts when there are two or more distinct timestamps.
 - `showResult()`: displays values and dates in the labeled result rows.
 
 ## Requirement 3: SMART workflow and settings
@@ -139,7 +148,7 @@ The authorization code is not a lab result. It is exchanged for an access token;
 | Couldn't load the sandbox results | The request failed; this is different from a successful response with no matching results. |
 | Couldn't sign you in / couldn't load patient details | Sign-in or patient retrieval failed; retry the launch. |
 
-The Zometa panel shows only the two configured serum/plasma LOINC codes and the latest qualifying effective-date result for each. It does not interpret abnormal values, check every possible code or laboratory result format, or establish whether different results came from the same draw. The user must review the source record and clinical protocol where appropriate.
+Each treatment panel matches configured LOINC codes within its display window. Panel results indicate a matching record, not a complete CBC or a valid type-and-screen specimen. Individual results may come from different draws. Numeric trend charts require at least two distinct dated values in comparable units; conflicting values at the same timestamp are omitted. Trends are not predictions or evidence of measurements between draws. The app does not interpret abnormal values, check every possible lab code or establish medication eligibility. The user must review the source record and clinical protocol.
 
 ## Requirement 5: Responsible development
 
