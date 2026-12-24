@@ -6,72 +6,185 @@
   <title>Infusion-Prep | Lab review</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
-    :root { color-scheme: light; font-family: system-ui, sans-serif; }
-    body { margin: 0; background: #f3f6f9; color: #172a3a; line-height: 1.5; }
-    main { max-width: 42rem; margin: auto; padding: clamp(1rem, 4vw, 2.5rem); }
-    h1, h2 { line-height: 1.2; margin: 0 0 1rem; }
-    h1 { font-size: clamp(2rem, 6vw, 2.75rem); }
-    h2 { font-size: 1.25rem; }
-    .panel {
-      background: #fff;
-      border: 1px solid #d4dee7;
-      border-radius: .75rem;
-      margin-block: 1rem;
-      padding: clamp(1rem, 4vw, 1.5rem);
-      overflow-wrap: anywhere;
+    :root {
+      color-scheme: light;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --ink:#17343f; --muted:#526975; --teal:#0b6567; --deep:#103d46;
+      --line:#d8e3e7; --surface:#fff; --soft:#edf7f6;
     }
-    dl { margin: 0; }
-    dt { font-weight: 650; }
-    dd { margin: .125rem 0 0; }
-    .identity { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    .results > div { padding-block: .75rem; border-top: 1px solid #d4dee7; }
-    .results > div:last-child { padding-bottom: 0; }
-    .result-value { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
-    .result-date { display: block; color: #455968; font-size: .9375rem; }
-    .source-value { color: #455968; font-size: .875rem; margin-top: .25rem; }
-    .source-value summary { cursor: pointer; }
-    .error { color: #8a1f1f; }
-    a { color: #075a75; display: inline-block; padding-block: .625rem; text-underline-offset: .2em; }
-    a:focus-visible { outline: 3px solid #075a75; outline-offset: 3px; }
-    ul { padding-inline-start: 1.5rem; margin-block-end: 0; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none!important; }
+    body { margin:0; background:#f1f5f7; color:var(--ink); line-height:1.5; }
+    main { max-width:72rem; margin:auto; padding:1.4rem clamp(.85rem,3vw,2rem) 3rem; }
+    .masthead { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem;
+      background:linear-gradient(115deg,#103d46,#0d6668); color:white; border-radius:1rem; padding:clamp(1.35rem,4vw,2.3rem); }
+    .brand { display:flex; align-items:center; gap:.95rem; }
+    .brand-mark { display:grid; place-items:center; width:3.2rem; height:3.2rem; border:1px solid #91c3c0; border-radius:.85rem;
+      background:#ffffff18; font-weight:750; font-size:1.1rem; letter-spacing:.04em; flex:none; }
+    .eyebrow { margin:0 0 .35rem; font-size:.72rem; font-weight:720; letter-spacing:.085em; text-transform:uppercase; }
+    .masthead .eyebrow { color:#bce4df; }
+    h1,h2,h3 { margin:0; line-height:1.24; }
+    h1 { font-size:clamp(2.1rem,5vw,3rem); letter-spacing:-.04em; }
+    h2 { font-size:1.2rem; letter-spacing:-.025em; }
+    p { margin:.55rem 0; }
+    .lede { color:#d5eeeb; font-size:1.05rem; margin:.3rem 0 0; }
+    .sandbox-badge { border:1px solid #ffffff60; border-radius:999px; background:#ffffff17; padding:.4rem .8rem;
+      font-size:.77rem; font-weight:650; letter-spacing:.04em; white-space:nowrap; }
+    .panel { background:var(--surface); border:1px solid var(--line); border-radius:1rem; margin-block:.85rem;
+      padding:clamp(1rem,2.8vw,1.55rem); overflow-wrap:anywhere; box-shadow:0 3px 12px #123d4610; }
+    #signed-out { padding:clamp(1.5rem,5vw,3.5rem); }
+    #signed-out h2 { font-size:clamp(1.7rem,4vw,2.5rem); }
+    #signed-out .intro { color:var(--muted); max-width:40rem; font-size:1.1rem; }
+    .actions { display:flex; flex-wrap:wrap; align-items:center; gap:.7rem 1rem; margin-top:1.25rem; }
+    a { color:var(--teal); display:inline-block; padding-block:.45rem; text-underline-offset:.2em; }
+    .primary { background:var(--teal); color:white; border-radius:.6rem; padding:.8rem 1.2rem; text-decoration:none; font-weight:700; }
+    .primary:hover { background:#084e50; }
+    :is(a,select,summary):focus-visible { outline:3px solid #1375b4; outline-offset:3px; }
+    .workspace-bar,.workspace-nav { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+    .workspace-bar { justify-content:space-between; margin:.65rem 0; }
+    .workspace-nav a,#sign-out { border-radius:.5rem; padding:.4rem .75rem; font-size:.86rem; font-weight:650; text-decoration:none; }
+    .workspace-nav a:hover,#sign-out:hover { background:#e0eeee; }
+    #sign-out { border:1px solid var(--line); background:white; }
+    .patient-panel { background:linear-gradient(110deg,#fff 40%,#e7f4f2); }
+    .patient-panel h2 { color:var(--teal); }
+    dl { margin:0; }
+    dt { font-weight:650; }
+    dd { margin:.2rem 0 0; }
+    .identity { display:grid; grid-template-columns:minmax(14rem,2fr) repeat(3,minmax(5rem,1fr)); gap:.9rem 1.4rem; align-items:center; }
+    .patient-name dd { font-size:clamp(1.55rem,3.5vw,2.1rem); font-weight:750; letter-spacing:-.035em; line-height:1.2; }
+    .patient-panel dt { color:var(--muted); font-size:.72rem; text-transform:uppercase; letter-spacing:.055em; }
+    .patient-panel dd:not(.patient-name dd) { font-variant-numeric:tabular-nums; font-weight:600; }
+    #treatment-controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.7rem; border-inline-start:4px solid var(--teal); padding:.9rem 1.25rem; }
+    .field-label { display:block; color:var(--teal); font-size:.72rem; font-weight:730; letter-spacing:.07em; text-transform:uppercase; }
+    .field-description { margin:0; font-size:.9rem; color:var(--muted); }
+    select { font:inherit; font-weight:650; color:var(--ink); background:#fff; border:1px solid #89a7ad; border-radius:.55rem; padding:.65rem 2rem .65rem .85rem; min-width:min(100%,16rem); }
+    .review-panel { border-top:4px solid var(--teal); }
+    .review-panel h2 { font-size:clamp(1.45rem,3.5vw,1.85rem); }
+    .review-panel > p:not(.safety-note) { color:var(--muted); }
+    .results { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.75rem; }
+    .results > div { background:var(--soft); border:1px solid #d1e4e2; border-radius:.75rem; padding:.85rem 1rem; min-width:0; }
+    .review-panel .results > div { background:linear-gradient(135deg,#f4fbfa,#e9f5f3); }
+    .review-panel dt { color:#335e64; font-size:.91rem; }
+    .result-value { font-size:1.18rem; font-weight:680; font-variant-numeric:tabular-nums; line-height:1.25; }
+    .review-panel .result-value { font-size:clamp(1.25rem,3vw,1.95rem); color:#123f48; font-weight:740; }
+    .result-date { display:block; color:var(--muted); font-size:.85rem; font-variant-numeric:tabular-nums; margin-top:.3rem; }
+    .source-value { color:var(--muted); font-size:.8rem; margin-top:.35rem; }
+    .source-value summary { cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
+    #zometa-status:not(:empty) { display:inline-block; border:1px solid #ccdce1; border-radius:.55rem; background:#f3f7f8; padding:.4rem .75rem; font-size:.87rem; font-weight:620; margin:.2rem 0 .9rem; }
+    #treatment-note:empty,#results-error:empty,#record-error:empty { display:none; }
+    .error { color:#8a1f1f; }
+    .safety-note { color:var(--muted); font-size:.83rem; margin:.75rem 0 0; }
+    .trend-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap:.8rem; margin-top:.85rem; }
+    .trend-card { border:1px solid var(--line); background:#fafdfe; border-radius:.75rem; padding:1rem; min-width:0; }
+    .trend-card h3 { font-size:1rem; font-weight:700; margin:0 0 .4rem; }
+    .trend-card svg { width:100%; height:auto; display:block; color:var(--teal); }
+    .trend-card summary { color:var(--teal); cursor:pointer; padding:.3rem 0; font-size:.85rem; }
+    .trend-card ul { font-size:.85rem; padding-inline-start:1.1rem; margin:.2rem 0; }
+    .support-panel { background:#f9fbfc; }
+    .support-panel .results { margin-top:.65rem; }
+    .support-panel .results > div { background:white; }
+    .support-panel dt { font-size:.85rem; color:var(--muted); }
+    main:has(#record:not([hidden])) .masthead { padding:.85rem 1.35rem; }
+    main:has(#record:not([hidden])) .masthead h1 { font-size:1.65rem; }
+    main:has(#record:not([hidden])) .masthead .lede { font-size:.88rem; }
+    @media(max-width:49rem) {
+      .identity { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      .patient-name { grid-column:1/-1; padding-bottom:.6rem; border-bottom:1px solid var(--line); }
+    }
+    @media(max-width:30rem) {
+      .identity { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .results { grid-template-columns:1fr; }
+      .sandbox-badge { font-size:.7rem; }
+      #treatment-controls select { width:100%; }
+      .review-panel .result-value { font-size:1.6rem; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>Infusion-Prep</h1>
+    <header class="masthead">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">IP</span>
+        <div>
+          <p class="eyebrow">Infusion nursing workspace</p>
+          <h1>Infusion-Prep</h1>
+          <p class="lede">Review the labs that matter before an infusion.</p>
+        </div>
+      </div>
+      <span class="sandbox-badge">SMART on FHIR · Sandbox</span>
+    </header>
     <p id="record-status" role="status">Loading the sandbox patient record…</p>
     <p id="record-error" class="error" role="alert"></p>
 
     <div id="signed-out" class="panel" hidden>
-      <p>Select a synthetic patient in the SMART sandbox to review pre-infusion labs.</p>
-      <ul>
-        <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
-      </ul>
+      <h2>Start a lab review</h2>
+      <p class="intro">Select a treatment and review the patient’s related laboratory results, collection dates and trends in one place.</p>
+      <div class="actions">
+        <a href="https://cpvict171-2.github.io/Infusion-Prep/launch.html?iss=https%3A%2F%2Flaunch.smarthealthit.org%2Fv%2Fr4%2Fsim%2FWzMsImM4NmM0MDBlLWZmODgtYTFlMy0yZTIzLWNhYTRkODMxMWY0NyIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0%2Ffhir" class="primary">Start demo</a>
+        <a href="./launch.html">Choose another sample patient</a>
+        <a href="./health.html">Check app connection</a>
+      </div>
+      <p class="safety-note">Training demo. Use synthetic patient data only.</p>
     </div>
 
     <div id="record" hidden>
-      <section class="panel" aria-labelledby="identity-heading">
-        <h2 id="identity-heading">Patient details</h2>
+      <div class="workspace-bar">
+        <nav class="workspace-nav" aria-label="Review sections">
+          <a href="#identity-heading">Patient</a>
+          <a href="#lab-review">Treatment labs</a>
+          <a href="#results-heading">Other results</a>
+        </nav>
+        <a href="./" id="sign-out">Sign out</a>
+      </div>
+
+      <section class="panel patient-panel" aria-labelledby="identity-heading">
+        <h2 id="identity-heading" class="eyebrow">Selected sandbox patient</h2>
         <dl class="identity">
-          <div><dt>Name</dt><dd id="name"></dd></div>
+          <div class="patient-name"><dt>Name</dt><dd id="name"></dd></div>
           <div><dt>Gender</dt><dd id="gender"></dd></div>
           <div><dt>Birth date</dt><dd id="birth-date"></dd></div>
           <div><dt>Age</dt><dd id="age"></dd></div>
         </dl>
       </section>
 
-      <section id="zometa" class="panel" aria-labelledby="zometa-heading" hidden>
+      <div id="lab-review">
+      <div class="panel" id="treatment-controls" hidden>
+        <div><label for="treatment" class="field-label">Infusion treatment</label><p class="field-description">Choose a treatment to see its relevant labs.</p></div>
+        <select id="treatment">
+          <option value="zometa">Zometa</option>
+          <option value="magnesium">Magnesium sulfate</option>
+          <option value="iron">Iron infusion</option>
+          <option value="rbc">RBC transfusion</option>
+        </select>
+      </div>
+      <section id="treatment-labs" class="panel review-panel" aria-labelledby="treatment-heading" hidden>
+        <h2 id="treatment-heading"></h2>
+        <p id="treatment-window"></p>
+        <dl id="treatment-results" class="results"></dl>
+        <p id="treatment-note"></p>
+        <p class="safety-note">Sandbox demo. Review the source record and follow your local protocol. The display window does not establish treatment eligibility.</p>
+      </section>
+
+      <section id="zometa" class="panel review-panel" aria-labelledby="zometa-heading" hidden>
         <h2 id="zometa-heading">Zometa lab review</h2>
-        <p>Latest matching results dated within the past six months. Values are rounded to one decimal place for display; expand Original value to review the unrounded result.</p>
+        <p>Latest matching results dated within the past six months.</p>
+        <p id="zometa-status" role="status"></p>
         <dl class="results">
           <div><dt>Serum or plasma calcium</dt><dd id="calcium"></dd></div>
           <div><dt>Serum or plasma creatinine</dt><dd id="creatinine"></dd></div>
         </dl>
-        <p>Sandbox demo. Review values in the source record and follow your local protocol.</p>
+        <p class="safety-note">Sandbox demo. Review values in the source record and follow your local protocol.</p>
       </section>
 
-      <section class="panel" aria-labelledby="results-heading">
+      </div>
+
+      <section id="trends" class="panel" aria-labelledby="trends-heading" hidden>
+        <h2 id="trends-heading">Lab trends</h2>
+        <p class="safety-note">Numeric results in the selected treatment’s display window. Each line uses one reported unit; gaps do not imply measurements between draws.</p>
+        <div id="trend-grid" class="trend-grid"></div>
+      </section>
+
+      <section class="panel support-panel" aria-labelledby="results-heading">
         <h2 id="results-heading">Recent results</h2>
         <p id="results-status" role="status"></p>
         <p id="results-error" class="error" role="alert"></p>
@@ -82,7 +195,6 @@
           <div><dt>LDL</dt><dd id="ldl"></dd></div>
         </dl>
       </section>
-      <a href="./" id="sign-out">Sign out</a>
     </div>
   </main>
   <script>
@@ -90,7 +202,35 @@
     const codes = {
       height: "8302-2", panel: "85354-9", systolic: "8480-6",
       diastolic: "8462-4", hdl: "2085-9", ldl: "13457-7",
-      calcium: "17861-6", creatinine: "2160-0"
+      calcium: "17861-6", creatinine: "2160-0",
+      magnesium: "19123-9", ferritin: "2276-4",
+      cbc: "58410-2", cbcWithDiff: "57021-8",
+      wbc: "6690-2", rbcCount: "789-8", hemoglobin: "718-7",
+      hematocrit: "4544-3", platelets: "777-3", typeScreen: "34532-2"
+    };
+    // These windows decide what the demo displays, not whether to treat.
+    const treatmentViews = {
+      magnesium: {
+        title: "Magnesium sulfate lab review", days: 7, window: "past 7 days",
+        rows: [["Magnesium", [codes.magnesium]]]
+      },
+      iron: {
+        title: "Iron infusion lab review", months: 1, window: "past month",
+        rows: [["Ferritin", [codes.ferritin]]]
+      },
+      rbc: {
+        title: "RBC transfusion lab review", days: 4, window: "past 4 days",
+        rows: [
+          ["CBC panel", [codes.cbc, codes.cbcWithDiff], true],
+          ["White blood cell count", [codes.wbc]],
+          ["Red blood cell count", [codes.rbcCount]],
+          ["Hemoglobin", [codes.hemoglobin]],
+          ["Hematocrit", [codes.hematocrit]],
+          ["Platelet count", [codes.platelets]],
+          ["Type and screen panel", [codes.typeScreen], true]
+        ],
+        note: "Panel rows show that a matching record was found, not that the panel is complete or a blood bank specimen is valid. Individual results may come from different draws."
+      }
     };
     const missing = "Not recorded";
     const params = new URLSearchParams(location.search);
@@ -130,6 +270,7 @@
         showResults(await readObservations(client));
       } catch {
         resultsStatus.textContent = "";
+        showZometaLoadError();
         document.getElementById("results-error").textContent =
           "We couldn't load the sandbox results. Try refreshing the page or signing in again.";
       }
@@ -292,26 +433,220 @@
       }
     }
 
-    function showZometaLabs(observations) {
-      const today = new Date();
-      const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 6, 1));
+    function showZometaLoadError() {
+      const panel = document.getElementById("zometa");
+      document.getElementById("zometa-status").textContent =
+        "Couldn’t load labs. Refresh or sign in again.";
+      panel.querySelector(".results").hidden = true;
+      panel.hidden = false;
+    }
+
+    function monthsAgo(today, months) {
+      const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - months, 1));
       const monthEnd = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0));
       monthStart.setUTCDate(Math.min(today.getUTCDate(), monthEnd.getUTCDate()));
 
-      // Use the observation's effective date for the review window.
-      const datedResults = observations.filter(observation => {
+      return monthStart.getTime();
+    }
+
+    function resultsInWindow(observations, start, now) {
+      return observations.filter(observation => {
         const time = Date.parse(observation.effectiveDateTime);
-        return time >= monthStart.getTime() && time <= today.getTime()
+        return time >= start && time <= now
           && ["final", "amended", "corrected"].includes(observation.status);
       });
+    }
 
+    function showZometaLabs(observations) {
+      const today = new Date();
+      const datedResults = resultsInWindow(observations, monthsAgo(today, 6), today.getTime());
+
+      const noMatch = [];
+      const noValue = [];
       for (const id of ["calcium", "creatinine"]) {
         const observation = latest(datedResults, codes[id], result => result.effectiveDateTime);
         const value = observation ? formatRoundedLab(observation.valueQuantity) : "No matching result in this window";
         const sourceValue = observation ? formatQuantity(observation.valueQuantity) : undefined;
         showResult(id, value, [observation?.effectiveDateTime.slice(0, 10)], sourceValue);
+        if (!observation) {
+          noMatch.push(id);
+        } else if (!Number.isFinite(observation.valueQuantity?.value)) {
+          noValue.push(id);
+        }
       }
-      document.getElementById("zometa").hidden = false;
+
+      // Report data availability only, not eligibility for treatment.
+      const messages = [];
+      if (noMatch.length) messages.push("Missing recent labs: " + noMatch.join(" and ") + ".");
+      if (noValue.length) messages.push("Value not recorded: " + noValue.join(" and ") + ".");
+      if (messages.length) messages.push("Refer to ordering provider.");
+      document.getElementById("zometa-status").textContent = messages.length
+        ? messages.join(" ")
+        : "Both labs found. Review before treatment.";
+      const panel = document.getElementById("zometa");
+      panel.querySelector(".results").hidden = false;
+      panel.hidden = false;
+    }
+
+    function treatmentRows(view, observations, today = new Date()) {
+      const cutoff = view.days ? today.getTime() - view.days * 86400000 : monthsAgo(today, view.months);
+      const eligible = resultsInWindow(observations, cutoff, today.getTime());
+      return view.rows.map(([label, matches, isPanel]) => {
+        let latestMatch;
+        function consider(concept, quantity, date) {
+          if (!matches.some(code => hasCode(concept, code))) return;
+          if (!latestMatch || Date.parse(date) > Date.parse(latestMatch.date)) {
+            latestMatch = { quantity, date };
+          }
+        }
+        for (const o of eligible) {
+          consider(o.code, o.valueQuantity, o.effectiveDateTime);
+          if (!isPanel) {
+            for (const c of o.component || []) {
+              consider(c.code, c.valueQuantity, o.effectiveDateTime);
+            }
+          }
+        }
+        const value = !latestMatch ? "No matching result in this window"
+          : isPanel ? "Panel record found. Review source record."
+          : formatRoundedLab(latestMatch.quantity);
+        const sourceValue = latestMatch && !isPanel ? formatQuantity(latestMatch.quantity) : undefined;
+        return { label, value, sourceValue, date: latestMatch?.date.slice(0, 10) };
+      });
+    }
+
+    function trendSeries(matches, observations) {
+      const groups = new Map();
+      function add(coding, quantity, date) {
+        if (!matches.some(code => hasCode(coding, code)) || !Number.isFinite(quantity?.value)) return;
+        const unit = quantity.unit || quantity.code;
+        if (!unit) return;
+        // Keep unit and coding differences separate; do not attempt conversions.
+        const key = JSON.stringify([unit, quantity.system || "", quantity.code || ""]);
+        if (!groups.has(key)) groups.set(key, { unit, byTime: new Map() });
+        const bucket = groups.get(key).byTime;
+        const time = Date.parse(date);
+        if (!bucket.has(time)) bucket.set(time, { time, date, value: quantity.value });
+        else if (bucket.get(time)?.value !== quantity.value) bucket.set(time, null);
+      }
+      for (const o of observations) {
+        add(o.code, o.valueQuantity, o.effectiveDateTime);
+        for (const c of o.component || []) add(c.code, c.valueQuantity, o.effectiveDateTime);
+      }
+      return Array.from(groups.values(), ({ unit, byTime }) => ({
+        unit, points: Array.from(byTime.values()).filter(Boolean).sort((a, b) => a.time - b.time)
+      })).filter(group => group.points.length >= 2);
+    }
+
+    function trendElement(tag, text) {
+      const e = document.createElement(tag);
+      if (text !== undefined) e.textContent = text;
+      return e;
+    }
+
+    function drawTrend(label, series) {
+      const { unit, points } = series;
+      const card = trendElement("article");
+      card.className = "trend-card";
+      card.append(trendElement("h3", label + " · " + unit));
+      const svgNS = "http://www.w3.org/2000/svg";
+      function node(tag, attrs, text) {
+        const e = document.createElementNS(svgNS, tag);
+        for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+      let lo = Infinity, hi = -Infinity;
+      for (const point of points) { lo = Math.min(lo, point.value); hi = Math.max(hi, point.value); }
+      const first = points[0], last = points[points.length - 1];
+      const x = p => 65 + 277 * (p.time - first.time) / (last.time - first.time);
+      const y = p => hi === lo ? 58 : 94 - 72 * (p.value - lo) / (hi - lo);
+      const svg = node("svg", {
+        viewBox: "0 0 360 125", role: "img",
+        "aria-label": label + " trend in " + unit + ". Exact values are listed below."
+      });
+      svg.append(node("path", { d: "M65 14V97H342", fill: "none", stroke: "#91a3ab" }));
+      for (const value of lo === hi ? [lo] : [lo, hi]) {
+        svg.append(node("text", { x: 59, y: y({ value }) + 3, "text-anchor": "end", "font-size": 10, fill: "#435c69" }, Number(value.toPrecision(5)).toString()));
+      }
+      svg.append(node("polyline", {
+        points: points.map(p => x(p) + "," + y(p)).join(" "),
+        fill: "none", stroke: "currentColor", "stroke-width": 2
+      }));
+      for (const p of points) svg.append(node("circle", { cx: x(p), cy: y(p), r: 3, fill: "currentColor" }));
+      svg.append(
+        node("text", { x: 65, y: 115, "font-size": 10, fill: "#435c69" }, first.date.slice(0, 10)),
+        node("text", { x: 342, y: 115, "text-anchor": "end", "font-size": 10, fill: "#435c69" }, last.date.slice(0, 10))
+      );
+      const details = trendElement("details");
+      details.append(trendElement("summary", "Show recorded values (" + points.length + ")"));
+      const list = trendElement("ul");
+      for (const p of points) list.append(trendElement("li", p.date.slice(0, 10) + " · " + p.value + " " + unit));
+      details.append(list);
+      card.append(svg, details);
+      return card;
+    }
+
+    function showTrends(observations, selected, today = new Date()) {
+      const view = treatmentViews[selected] || {
+        months: 6, rows: [["Calcium", [codes.calcium]], ["Creatinine", [codes.creatinine]]]
+      };
+      const cutoff = view.days ? today.getTime() - view.days * 86400000 : monthsAgo(today, view.months);
+      const recent = resultsInWindow(observations, cutoff, today.getTime());
+      const grid = document.getElementById("trend-grid");
+      grid.replaceChildren();
+      for (const [label, matches, isPanel] of view.rows) {
+        if (isPanel) continue;
+        for (const series of trendSeries(matches, recent)) grid.append(drawTrend(label, series));
+      }
+      if (!grid.childElementCount) {
+        grid.append(trendElement("p", "No trends to show. A graph needs at least two dated numeric results in the same unit within this treatment’s window."));
+      }
+      document.getElementById("trends").hidden = false;
+    }
+
+    function showTreatment(observations, selected) {
+      showTrends(observations, selected);
+      const panel = document.getElementById("treatment-labs");
+      const view = treatmentViews[selected];
+      if (!view) {
+        panel.hidden = true;
+        showZometaLabs(observations);
+        return;
+      }
+      document.getElementById("zometa").hidden = true;
+      document.getElementById("treatment-heading").textContent = view.title;
+      document.getElementById("treatment-window").textContent =
+        "Latest matching results within the " + view.window + ".";
+      document.getElementById("treatment-note").textContent = view.note || "";
+      const results = document.getElementById("treatment-results");
+      results.replaceChildren();
+      for (const { label, value, sourceValue, date } of treatmentRows(view, observations)) {
+        const row = document.createElement("div");
+        const term = document.createElement("dt");
+        term.textContent = label;
+        const detail = document.createElement("dd");
+        const reading = document.createElement("span");
+        reading.className = "result-value";
+        reading.textContent = value;
+        detail.append(reading);
+        if (date) {
+          const collected = document.createElement("span");
+          collected.className = "result-date";
+          collected.textContent = date;
+          detail.append(collected);
+        }
+        if (sourceValue !== undefined && sourceValue !== missing) {
+          const source = document.createElement("details");
+          source.className = "source-value";
+          const summary = trendElement("summary", "Original value");
+          source.append(summary, trendElement("span", sourceValue));
+          detail.append(source);
+        }
+        row.append(term, detail);
+        results.append(row);
+      }
+      panel.hidden = false;
     }
 
     // Read the matching Observations' valueQuantity and date fields for the four rows.
@@ -322,7 +657,10 @@
         showResult(id, formatQuantity(observation?.valueQuantity), [resultDate(observation).slice(0, 10)]);
       }
       showBloodPressure(observations);
-      showZometaLabs(observations);
+      const select = document.getElementById("treatment");
+      showTreatment(observations, select.value);
+      select.onchange = () => showTreatment(observations, select.value);
+      document.getElementById("treatment-controls").hidden = false;
       document.getElementById("results").hidden = false;
       resultsStatus.textContent = observations.length
         ? ""
