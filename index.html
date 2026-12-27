@@ -186,7 +186,7 @@
 
       <section class="panel support-panel" aria-labelledby="results-heading">
         <h2 id="results-heading">Recent results</h2>
-        <p class="safety-note">Values are rounded to one decimal place. Expand Original value to see the recorded reading.</p>
+        <p class="safety-note">Values are rounded to one decimal place, except blood pressure, which is shown in whole numbers. Expand Original value to see the recorded reading.</p>
         <p id="results-status" role="status"></p>
         <p id="results-error" class="error" role="alert"></p>
         <dl id="results" class="results" hidden>
@@ -369,7 +369,7 @@
       return [quantity.value, quantity.unit || quantity.code].filter(part => part !== undefined).join(" ");
     }
 
-    // Round displayed readings to one decimal place. Preserve the original FHIR values.
+    // Round displayed lab and other numeric readings to one decimal place. Preserve the original FHIR values.
     const oneDecimal = new Intl.NumberFormat("en-US", {
       minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false
     });
@@ -379,6 +379,9 @@
       }
       return [oneDecimal.format(quantity.value), quantity.unit || quantity.code].filter(part => part !== undefined).join(" ");
     }
+
+    // Display blood pressure in whole numbers while retaining the recorded values.
+    const wholeNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0, useGrouping: false });
 
     // Read systolic and diastolic valueQuantity fields from the latest panel's components.
     // If there is no panel, use the latest separate readings and label their dates when they differ.
@@ -398,8 +401,9 @@
       let sourceValue;
       if (Number.isFinite(upper?.value) && Number.isFinite(lower?.value)) {
         value = upperUnit === lowerUnit
-          ? oneDecimal.format(upper.value) + "/" + oneDecimal.format(lower.value) + (upperUnit ? " " + upperUnit : "")
-          : formatRoundedLab(upper) + " / " + formatRoundedLab(lower);
+          ? wholeNumber.format(upper.value) + "/" + wholeNumber.format(lower.value) + (upperUnit ? " " + upperUnit : "")
+          : wholeNumber.format(upper.value) + (upperUnit ? " " + upperUnit : "") + " / " +
+            wholeNumber.format(lower.value) + (lowerUnit ? " " + lowerUnit : "");
         sourceValue = upperUnit === lowerUnit
           ? upper.value + "/" + lower.value + (upperUnit ? " " + upperUnit : "")
           : formatQuantity(upper) + " / " + formatQuantity(lower);
