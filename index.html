@@ -180,12 +180,13 @@
 
       <section id="trends" class="panel" aria-labelledby="trends-heading" hidden>
         <h2 id="trends-heading">Lab trends</h2>
-        <p class="safety-note">Numeric results in the selected treatment’s display window. Each line uses one reported unit; gaps do not imply measurements between draws.</p>
+        <p class="safety-note">Numeric results in the selected treatment’s display window. Labels are rounded to one decimal place; original values determine the plotted points. Each line uses one reported unit; gaps do not imply measurements between draws.</p>
         <div id="trend-grid" class="trend-grid"></div>
       </section>
 
       <section class="panel support-panel" aria-labelledby="results-heading">
         <h2 id="results-heading">Recent results</h2>
+        <p class="safety-note">Values are rounded to one decimal place. Expand Original value to see the recorded reading.</p>
         <p id="results-status" role="status"></p>
         <p id="results-error" class="error" role="alert"></p>
         <dl id="results" class="results" hidden>
@@ -368,15 +369,15 @@
       return [quantity.value, quantity.unit || quantity.code].filter(part => part !== undefined).join(" ");
     }
 
-    // Round only the displayed treatment-specific laboratory value. Preserve the source quantity.
+    // Round displayed readings to one decimal place. Preserve the original FHIR values.
+    const oneDecimal = new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false
+    });
     function formatRoundedLab(quantity) {
       if (!Number.isFinite(quantity?.value)) {
         return missing;
       }
-      const rounded = new Intl.NumberFormat("en-US", {
-        minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false
-      }).format(quantity.value);
-      return [rounded, quantity.unit || quantity.code].filter(part => part !== undefined).join(" ");
+      return [oneDecimal.format(quantity.value), quantity.unit || quantity.code].filter(part => part !== undefined).join(" ");
     }
 
     // Read systolic and diastolic valueQuantity fields from the latest panel's components.
@@ -394,8 +395,12 @@
       const upperUnit = upper?.code === "mm[Hg]" ? "mmHg" : upper?.unit || upper?.code;
       const lowerUnit = lower?.code === "mm[Hg]" ? "mmHg" : lower?.unit || lower?.code;
       let value = missing;
+      let sourceValue;
       if (Number.isFinite(upper?.value) && Number.isFinite(lower?.value)) {
         value = upperUnit === lowerUnit
+          ? oneDecimal.format(upper.value) + "/" + oneDecimal.format(lower.value) + (upperUnit ? " " + upperUnit : "")
+          : formatRoundedLab(upper) + " / " + formatRoundedLab(lower);
+        sourceValue = upperUnit === lowerUnit
           ? upper.value + "/" + lower.value + (upperUnit ? " " + upperUnit : "")
           : formatQuantity(upper) + " / " + formatQuantity(lower);
       }
@@ -405,7 +410,7 @@
       const dates = !panel && upperDate && lowerDate && upperDate !== lowerDate
         ? ["Systolic: " + upperDate, "Diastolic: " + lowerDate]
         : [resultDate(panel).slice(0, 10) || upperDate || lowerDate];
-      showResult("blood-pressure", value, dates);
+      showResult("blood-pressure", value, dates, sourceValue);
     }
 
     // Put the value and any recorded dates in the labeled result row as plain text.
@@ -563,11 +568,11 @@
       const y = p => hi === lo ? 58 : 94 - 72 * (p.value - lo) / (hi - lo);
       const svg = node("svg", {
         viewBox: "0 0 360 125", role: "img",
-        "aria-label": label + " trend in " + unit + ". Exact values are listed below."
+        "aria-label": label + " trend in " + unit + ". Displayed values are rounded; original values are available below."
       });
       svg.append(node("path", { d: "M65 14V97H342", fill: "none", stroke: "#91a3ab" }));
       for (const value of lo === hi ? [lo] : [lo, hi]) {
-        svg.append(node("text", { x: 59, y: y({ value }) + 3, "text-anchor": "end", "font-size": 10, fill: "#435c69" }, Number(value.toPrecision(5)).toString()));
+        svg.append(node("text", { x: 59, y: y({ value }) + 3, "text-anchor": "end", "font-size": 10, fill: "#435c69" }, oneDecimal.format(value)));
       }
       svg.append(node("polyline", {
         points: points.map(p => x(p) + "," + y(p)).join(" "),
@@ -579,11 +584,17 @@
         node("text", { x: 342, y: 115, "text-anchor": "end", "font-size": 10, fill: "#435c69" }, last.date.slice(0, 10))
       );
       const details = trendElement("details");
-      details.append(trendElement("summary", "Show recorded values (" + points.length + ")"));
+      details.append(trendElement("summary", "Show rounded values (" + points.length + ")"));
       const list = trendElement("ul");
-      for (const p of points) list.append(trendElement("li", p.date.slice(0, 10) + " · " + p.value + " " + unit));
+      for (const p of points) list.append(trendElement("li", p.date.slice(0, 10) + " · " + oneDecimal.format(p.value) + " " + unit));
       details.append(list);
-      card.append(svg, details);
+      const original = trendElement("details");
+      original.className = "source-value";
+      original.append(trendElement("summary", "Original values"));
+      const originalList = trendElement("ul");
+      for (const p of points) originalList.append(trendElement("li", p.date.slice(0, 10) + " · " + p.value + " " + unit));
+      original.append(originalList);
+      card.append(svg, details, original);
       return card;
     }
 
@@ -654,7 +665,8 @@
     function showResults(observations) {
       for (const id of ["height", "hdl", "ldl"]) {
         const observation = latest(observations, codes[id]);
-        showResult(id, formatQuantity(observation?.valueQuantity), [resultDate(observation).slice(0, 10)]);
+        showResult(id, formatRoundedLab(observation?.valueQuantity), [resultDate(observation).slice(0, 10)],
+          observation ? formatQuantity(observation.valueQuantity) : undefined);
       }
       showBloodPressure(observations);
       const select = document.getElementById("treatment");
